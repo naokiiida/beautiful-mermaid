@@ -8,6 +8,7 @@
 
 import type { Canvas, DrawingCoord, RoleCanvas, CharRole, AsciiTheme, ColorMode } from './types.ts'
 import { colorizeLine, DEFAULT_ASCII_THEME } from './ansi.ts'
+import { isFullwidth, FULLWIDTH_PAD } from './display-width.ts'
 
 /**
  * Create a blank canvas filled with spaces.
@@ -247,7 +248,10 @@ export function mergeCanvases(
           const mx = x + offset.x
           const my = y + offset.y
           const current = merged[mx]![my]!
-          if (!useAscii && isJunctionChar(c) && isJunctionChar(current)) {
+          if (c === FULLWIDTH_PAD) {
+            // Always copy fullwidth padding so CJK chars render correctly
+            merged[mx]![my] = c
+          } else if (!useAscii && isJunctionChar(c) && isJunctionChar(current)) {
             merged[mx]![my] = mergeJunctions(current, c)
           } else if (isAlphanumeric(current) && isAlphanumeric(c)) {
             // Don't overwrite existing label text with new label text
@@ -294,7 +298,8 @@ export function canvasToString(canvas: Canvas, options?: CanvasToStringOptions):
       // Plain text output — no colors
       let line = ''
       for (let x = 0; x <= maxX; x++) {
-        line += canvas[x]![y]!
+        const ch = canvas[x]![y]!
+        if (ch !== FULLWIDTH_PAD) line += ch
       }
       lines.push(line)
     } else {
@@ -302,7 +307,9 @@ export function canvasToString(canvas: Canvas, options?: CanvasToStringOptions):
       const chars: string[] = []
       const roles: (CharRole | null)[] = []
       for (let x = 0; x <= maxX; x++) {
-        chars.push(canvas[x]![y]!)
+        const ch = canvas[x]![y]!
+        if (ch === FULLWIDTH_PAD) continue
+        chars.push(ch)
         roles.push(roleCanvas[x]?.[y] ?? null)
       }
       lines.push(colorizeLine(chars, roles, theme, colorMode))
@@ -387,13 +394,29 @@ export function drawText(
   text: string,
   forceOverwrite = false
 ): void {
-  increaseSize(canvas, start.x + text.length, start.y)
-  for (let i = 0; i < text.length; i++) {
-    const x = start.x + i
+  // Calculate the display width to ensure canvas is large enough
+  let totalDisplayWidth = 0
+  for (const char of text) {
+    totalDisplayWidth += isFullwidth(char) ? 2 : 1
+  }
+  increaseSize(canvas, start.x + totalDisplayWidth, start.y)
+
+  let x = start.x
+  for (const char of text) {
     const current = canvas[x]![start.y]!
-    // Only write if target is empty or we're forcing overwrite
     if (forceOverwrite || current === ' ') {
-      canvas[x]![start.y] = text[i]!
+      canvas[x]![start.y] = char
+      if (isFullwidth(char)) {
+        // Fullwidth char occupies 2 columns; place pad in next cell
+        if (x + 1 < canvas.length) {
+          canvas[x + 1]![start.y] = FULLWIDTH_PAD
+        }
+        x += 2
+      } else {
+        x += 1
+      }
+    } else {
+      x += isFullwidth(char) ? 2 : 1
     }
   }
 }
