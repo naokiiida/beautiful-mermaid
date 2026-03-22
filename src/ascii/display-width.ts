@@ -84,3 +84,22 @@ export function displayWidth(text: string): number {
 export function isFullwidth(char: string): boolean {
   return charDisplayWidth(char) === 2
 }
+
+/**
+ * Clip a string to fit within a maximum display width.
+ * Handles fullwidth (CJK/emoji) characters correctly — never splits a
+ * fullwidth character in half. If a fullwidth character would exceed the
+ * limit, it is omitted entirely.
+ */
+export function clipToDisplayWidth(text: string, maxWidth: number): string {
+  if (maxWidth <= 0) return ''
+  let width = 0
+  let result = ''
+  for (const char of text) {
+    const w = charDisplayWidth(char)
+    if (width + w > maxWidth) break
+    result += char
+    width += w
+  }
+  return result
+}

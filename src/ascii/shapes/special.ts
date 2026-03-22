@@ -9,7 +9,7 @@ import type { Canvas, DrawingCoord, Direction } from '../types.ts'
 import { Up, Down, Left, Right } from '../types.ts'
 import { mkCanvas } from '../canvas.ts'
 import { splitLines } from '../multiline-utils.ts'
-import { displayWidth } from '../display-width.ts'
+import { displayWidth, clipToDisplayWidth } from '../display-width.ts'
 import { drawText } from '../canvas.ts'
 import type { ShapeRenderer, ShapeDimensions, ShapeRenderOptions } from './types.ts'
 import { dirEquals } from '../edge-routing.ts'
@@ -88,11 +88,12 @@ export const subroutineRenderer: ShapeRenderer = {
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]!
-      const lineW = displayWidth(line)
-      const textX = Math.floor(width / 2) - Math.floor(lineW / 2)
+      const clippedLine = clipToDisplayWidth(line, width - 4) // x > 1 && x < width-2
+      const clippedW = displayWidth(clippedLine)
+      const textX = Math.max(2, Math.floor(width / 2) - Math.floor(clippedW / 2))
       const y = startY + i
       if (y > 0 && y < height - 1) {
-        drawText(canvas, { x: textX, y }, line, true)
+        drawText(canvas, { x: textX, y }, clippedLine, true)
       }
     }
 
@@ -204,11 +205,12 @@ export const cylinderRenderer: ShapeRenderer = {
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]!
-      const lineW = displayWidth(line)
-      const textX = Math.floor(width / 2) - Math.floor(lineW / 2)
+      const clippedLine = clipToDisplayWidth(line, width - 2) // x > 0 && x < width-1
+      const clippedW = displayWidth(clippedLine)
+      const textX = Math.max(1, Math.floor(width / 2) - Math.floor(clippedW / 2))
       const y = startY + i
       if (y > 1 && y < height - 2) {
-        drawText(canvas, { x: textX, y }, line, true)
+        drawText(canvas, { x: textX, y }, clippedLine, true)
       }
     }
 

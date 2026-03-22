@@ -249,8 +249,10 @@ export function mergeCanvases(
           const my = y + offset.y
           const current = merged[mx]![my]!
           if (c === FULLWIDTH_PAD) {
-            // Always copy fullwidth padding so CJK chars render correctly
-            merged[mx]![my] = c
+            // Only copy fullwidth padding if target cell is not label text
+            if (!isAlphanumeric(current)) {
+              merged[mx]![my] = c
+            }
           } else if (!useAscii && isJunctionChar(c) && isJunctionChar(current)) {
             merged[mx]![my] = mergeJunctions(current, c)
           } else if (isAlphanumeric(current) && isAlphanumeric(c)) {

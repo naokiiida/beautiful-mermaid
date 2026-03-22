@@ -19,7 +19,7 @@ import type { RoleCanvas, CharRole } from './types.ts'
 import { determineDirection, dirEquals } from './edge-routing.ts'
 import { gridToDrawingCoord, lineToDrawing } from './grid.ts'
 import { splitLines } from './multiline-utils.ts'
-import { displayWidth } from './display-width.ts'
+import { displayWidth, clipToDisplayWidth } from './display-width.ts'
 import { getCorners } from './shapes/corners.ts'
 import { getShapeAttachmentPoint } from './shapes/index.ts'
 
@@ -1144,8 +1144,11 @@ export function drawSubgraphLabel(sg: AsciiSubgraph, graph: AsciiGraph): [Canvas
     let labelX = Math.floor(width / 2) - Math.floor(displayWidth(line) / 2)
     if (labelX < 1) labelX = 1
 
+    // Clip text so it doesn't exceed the right boundary
+    const clippedLine = clipToDisplayWidth(line, width - labelX)
+
     if (labelY < height) {
-      drawText(canvas, { x: labelX, y: labelY }, line, true)
+      drawText(canvas, { x: labelX, y: labelY }, clippedLine, true)
     }
   }
 
